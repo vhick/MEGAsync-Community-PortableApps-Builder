@@ -156,7 +156,7 @@ jobs:
           source-dir: out/MEGAsyncPortable
           output-dir: out/installers
           engine: custom-nsis
-          package-revision: b1r16
+          package-revision: b1r17
           running-exe: 'App\MEGAsync\MEGAsync.exe'
           timeout-seconds: '900'
       - name: Verify generated installer checksum and x64 application
@@ -176,9 +176,9 @@ jobs:
         if: steps.installer.outcome != 'success' || steps.validate_installer.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: MEGA-launcher-only-b1r16-installer-failed
+          name: MEGA-launcher-only-b1r17-installer-failed
           path: |
-            out/MEGAsyncPortable_*_b1r16_x64.zip
+            out/MEGAsyncPortable_*_b1r17_x64.zip
             out/ZIP-SHA256.txt
           if-no-files-found: error
       - name: Block publication if installer failed
@@ -189,10 +189,10 @@ jobs:
         uses: vhick/portable-release-publisher@v1.1.1
         with:
           files: |
-            out/MEGAsyncPortable_*_b1r16_x64.zip
+            out/MEGAsyncPortable_*_b1r17_x64.zip
             out/installers/*.exe
-          tag: mega-portable-v${{ env.APP_VERSION }}-b1r16-${{ env.UPSTREAM_SHA }}
-          release-title: MEGA Desktop Community Portable launcher refresh ${{ env.APP_VERSION }} b1r16
+          tag: mega-portable-v${{ env.APP_VERSION }}-b1r17-${{ env.UPSTREAM_SHA }}
+          release-title: MEGA Desktop Community Portable launcher refresh ${{ env.APP_VERSION }} b1r17
           tag-prefix: mega-portable-
           keep-releases: '3'
           prune: 'false'
@@ -202,10 +202,10 @@ jobs:
         uses: vhick/portable-release-publisher@v1.1.1
         with:
           files: |
-            out/MEGAsyncPortable_*_b1r16_x64.zip
+            out/MEGAsyncPortable_*_b1r17_x64.zip
             out/installers/*.exe
-          tag: mega-portable-v${{ env.APP_VERSION }}-b1r16-${{ env.UPSTREAM_SHA }}
-          release-title: MEGA Desktop Community Portable launcher refresh ${{ env.APP_VERSION }} b1r16
+          tag: mega-portable-v${{ env.APP_VERSION }}-b1r17-${{ env.UPSTREAM_SHA }}
+          release-title: MEGA Desktop Community Portable launcher refresh ${{ env.APP_VERSION }} b1r17
           tag-prefix: mega-portable-
           keep-releases: '3'
           prune: 'false'
@@ -214,9 +214,9 @@ jobs:
         if: inputs.publish_release != true
         uses: actions/upload-artifact@v4
         with:
-          name: MEGA-launcher-only-b1r16-unpublished
+          name: MEGA-launcher-only-b1r17-unpublished
           path: |
-            out/MEGAsyncPortable_*_b1r16_x64.zip
+            out/MEGAsyncPortable_*_b1r17_x64.zip
             out/installers/*.exe
             out/ZIP-SHA256.txt
           if-no-files-found: error

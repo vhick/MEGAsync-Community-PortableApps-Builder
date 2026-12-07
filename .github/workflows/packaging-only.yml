@@ -17,9 +17,9 @@ on:
         required: true
         type: string
       installer_package_revision:
-        description: 'New installer-only revision, e.g. b1r15'
+        description: 'New installer-only revision, e.g. b1r17'
         required: true
-        default: b1r15
+        default: b1r17
         type: string
       publish_release:
         description: 'Opt in to non-commercial GitHub Release publication'

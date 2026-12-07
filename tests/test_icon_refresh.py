@@ -1,4 +1,4 @@
-"""Source-identity / Data safety tests for the b1r15 launcher-only repackaging."""
+"""Source-identity / Data safety tests for the launcher-only repackaging."""
 import hashlib
 import importlib
 import json
@@ -12,7 +12,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
-from stage import ROOT as PACKAGE_ROOT, EXPECTED_RCC, validate_zip
+from stage import ROOT as PACKAGE_ROOT, EXPECTED_RCC, REV as KIT_REV, validate_zip
 from refresh_icons_only import refresh, revisioned_display_version, ICON_PNGS
 from make_icons import generate
 
@@ -90,9 +90,9 @@ class IconRefreshTests(unittest.TestCase):
                 self.assertIn(base+'Data/Nested/Empty/',z.namelist())
                 self.assertEqual(z.read(base+'Data/Nested/data.txt'),b'user bytes must not change')
                 self.assertEqual(z.read(base+'App/AppInfo/appicon.ico'),icons.joinpath('appicon.ico').read_bytes())
-                self.assertIn(b'b1r15',z.read(base+'App/AppInfo/appinfo.ini'))
+                self.assertIn(KIT_REV.encode('ascii'),z.read(base+'App/AppInfo/appinfo.ini'))
                 ident=json.loads(z.read(base+'Other/Source/BUILD-IDENTITY.json'))
-                self.assertEqual(ident['kit_revision'],'b1r15')
+                self.assertEqual(ident['kit_revision'],KIT_REV)
                 self.assertEqual(ident['source_builder_revision'],'b1r13')
                 self.assertEqual(ident['upstream_commit'],'a'*40)
                 self.assertEqual(ident['original_zip_sha256'],'b'*64)
@@ -129,7 +129,7 @@ class IconRefreshTests(unittest.TestCase):
         for expected in ('scripts/verify_source_run.py','original_zip_sha256',"conclusion -ne 'success'",'scripts/packaging_only.py',
                          'scripts/refresh_icons_only.py', 'scripts/verify_launcher_icon.py',
                          'vhick/Portable-Package-Builder@v1.0.0','vhick/portable-release-publisher@v1.1.1',
-                         'MEGA-launcher-only-b1r15-installer-failed', "'App\\MEGAsync\\MEGAsync.exe'", "dry-run: 'true'", "dry-run: 'false'"):
+                         'MEGA-launcher-only-'+KIT_REV+'-installer-failed', "'App\\MEGAsync\\MEGAsync.exe'", "dry-run: 'true'", "dry-run: 'false'"):
             self.assertIn(expected,workflow)
         self.assertLess(workflow.index('scripts/packaging_only.py'),workflow.index('scripts/refresh_icons_only.py'))
         self.assertLess(workflow.index('scripts/refresh_icons_only.py'),workflow.index('vhick/Portable-Package-Builder@v1.0.0'))

@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import importlib.util
 import sys
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,9 +38,13 @@ class WindowsBootstrapTests(unittest.TestCase):
     def test_revisions_align(self):
         main=(ROOT/'.github/workflows/build-portableapps.yml').read_text(encoding='utf-8')
         package=(ROOT/'.github/workflows/packaging-only.yml').read_text(encoding='utf-8')
-        self.assertIn('package-revision: b1r15', main)
-        self.assertIn('default: b1r15',package)
-        self.assertIn('tag: mega-portable-v${{ env.APP_VERSION }}-b1r15-',main)
+        stage = (ROOT/'scripts/stage.py').read_text(encoding='utf-8')
+        match = re.search(r"REV='(b1r\d+)'", stage)
+        self.assertIsNotNone(match)
+        revision = match.group(1)
+        self.assertIn('package-revision: '+revision, main)
+        self.assertIn('default: '+revision, package)
+        self.assertIn('tag: mega-portable-v${{ env.APP_VERSION }}-'+revision+'-', main)
 
 if __name__=='__main__':
     unittest.main()

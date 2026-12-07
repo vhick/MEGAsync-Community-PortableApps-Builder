@@ -1,5 +1,6 @@
 """Ensure compiler feature probing precedes expensive vcpkg dependency compilation."""
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +30,9 @@ class CompilerAdapterWorkflowTests(unittest.TestCase):
         self.assertIn('out/compiler-compatibility.json', data)
         stage = (ROOT / 'scripts/stage.py').read_text(encoding='utf-8')
         self.assertIn('COMPILER-COMPATIBILITY.json', stage)
-        self.assertIn("REV='b1r15'", stage)
+        revision = re.search(r"REV='(b1r\d+)'", stage)
+        self.assertIsNotNone(revision)
+        self.assertIn('package-revision: '+revision.group(1), data)
 
 
 if __name__ == '__main__':

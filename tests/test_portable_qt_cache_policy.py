@@ -6,12 +6,19 @@ import pathlib
 import re
 import unittest
 
+# The staged package revision is the single source of truth for test assertions.
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class PortableQtCachePolicyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        stage_source = (ROOT/'scripts/stage.py').read_text(encoding='utf-8')
+        revision = re.search(r"(?m)^ROOT='MEGAsyncPortable'; REV='(b1r\d+)'$", stage_source)
+        if not revision:
+            raise AssertionError('Missing stage.py builder revision')
+        cls.revision = revision.group(1)
         cls.launcher = (ROOT/'launcher/main.cpp').read_text(encoding='utf-8')
         cls.main = (ROOT/'.github/workflows/build-portableapps.yml').read_text(encoding='utf-8')
         cls.refresh = (ROOT/'.github/workflows/refresh-icons-only.yml').read_text(encoding='utf-8')
@@ -49,7 +56,7 @@ class PortableQtCachePolicyTests(unittest.TestCase):
             self.assertIn('cmake --build launcher-build --config Release', contents)
             self.assertIn('scripts/verify_launcher_icon.py', contents)
             self.assertIn('scripts/verify_launcher_cache_policy.py', contents)
-            self.assertIn('b1r15', contents)
+            self.assertIn(self.revision, contents)
 
     def test_launcher_refresh_preserves_app_subtree(self):
         src=(ROOT/'scripts/refresh_icons_only.py').read_text(encoding='utf-8')

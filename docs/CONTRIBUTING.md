@@ -1,4 +1,8 @@
-# GitHub Desktop commit — b1r16
+# GitHub Desktop commit — b1r17
+
+**Current commit summary:** `Fix stale builder revision tests and source-build identity - b1r17`
+
+The following older b1r16 commit message is preserved for historical reference only:
 
 **Summary**
 `Fix launcher-only recovery from published GitHub Releases - b1r16`
@@ -22,3 +26,9 @@ shared installer/release integrations. Add release-source regression tests.
 
 **Status:** b1r16 local fixtures and static checks only. The full Windows
 launcher refresh, installer, and actual Qt cache containment need testing.
+
+## b1r17 source build repair
+
+Commit summary: `Fix stale builder revision tests and source-build identity - b1r17`
+
+The source-build CI had three failing assertions referencing b1r15 and a stale staging revision. The tests now use the staging revision dynamically, and a preflight verifies consistent revision metadata across workflows and tools. No application, launcher, icon, or profile logic changed.
