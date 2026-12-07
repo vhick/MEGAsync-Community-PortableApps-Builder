@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Source,[Parameter(Mandatory)][string]$Build,[Parameter(Mandatory)][string]$Tag)
+param([Parameter(Mandatory)][string]$Source,[Parameter(Mandatory)][string]$Build,[Parameter(Mandatory)][string]$Tag,[Parameter(Mandatory)][ValidateSet("5","6")][string]$QtMajor)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
@@ -14,7 +14,9 @@ Write-Host "WINDOWS-COMPILED application: $($exe[0].FullName)"
 # resources beside the built Release/MEGAsync.exe via POST_BUILD.
 # Check immediately after MSBuild so CI does not waste time packaging
 # a binary known to fail at start-up.
-$resources = @('Resources_common.rcc', 'Resources_qml.rcc', 'Resources_light.rcc', 'Resources_dark.rcc', 'qml.rcc')
+# Qt6 embeds QML modules; legacy qml.rcc exists only in Qt5 builds.
+$resources = @('Resources_common.rcc', 'Resources_qml.rcc', 'Resources_light.rcc', 'Resources_dark.rcc')
+if ($QtMajor -eq '5') { $resources += 'qml.rcc' }
 foreach ($resource in $resources) {
     $file = Join-Path $exe[0].Directory.FullName $resource
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Built MEGAsync is missing mandatory Qt resource: $resource" }

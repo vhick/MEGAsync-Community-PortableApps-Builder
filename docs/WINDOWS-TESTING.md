@@ -34,3 +34,7 @@ Avoid ProcMon against valuable installed profiles or real cloud data. The native
 - Test a path containing spaces, and separately a Unicode path: the latter intentionally disables optional QML disk caching rather than falling back to LocalAppData on Qt 5.15.
 - Compare installed-app profile and cache snapshots before and after launch. Do not delete or move shared host cache files. Test a disposable sync job, restart and tray exit, and monitor Qt descendant processes for unexpected cache activity.
 - If either old host location continues receiving new files attributable to portable MEGA, mark containment **FAILED** and supply ProcMon/file logs; do not claim perfect portability.
+
+
+## Qt 6 / MEGAsync 7.0 acceptance (b1r18)
+Do NOT overwrite your working b1r16 Data folder or point a new 7.0 build at active synced documents. Test a freshly extracted ZIP in a separate folder with a disposable account and disposable sync directories. Verify startup, main window, account persistence, all four external RCC files, embedded-QML dialogs, notifications, tray exit, clean Qt cache state, and installed MEGA coexistence. Only then consider migration of a COPY of existing Data. Do not roll back a migrated 7.0 Data schema without restoring a pre-migration backup. Record errors and inspect Source Build, Qt dependency installation, Qt/MSVC preflight, WinRT, and staging separately.

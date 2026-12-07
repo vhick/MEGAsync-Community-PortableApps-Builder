@@ -1,7 +1,8 @@
 """Assemble and independently validate the source-built PortableApps ZIP."""
 import argparse, hashlib, json, pathlib, re, shutil, subprocess, sys, zipfile
-ROOT='MEGAsyncPortable'; REV='b1r17'
-EXPECTED_RCC = ('Resources_common.rcc','Resources_qml.rcc','Resources_light.rcc','Resources_dark.rcc','qml.rcc')
+ROOT='MEGAsyncPortable'; REV='b1r18'
+EXPECTED_RCC = ('Resources_common.rcc','Resources_qml.rcc','Resources_light.rcc','Resources_dark.rcc','qml.rcc')  # Qt5 legacy fixtures
+EXPECTED_RCC_QT6 = EXPECTED_RCC[:-1]
 RESOURCE_MANIFEST = f'{ROOT}/Other/Source/RCC-RESOURCE-MANIFEST.json'
 def sha256(p):
     h=hashlib.sha256()
@@ -32,12 +33,16 @@ def required_rcc_from_upstream(source):
     if not gui.is_file():
         raise RuntimeError('Missing upstream gui/gui.cmake; cannot audit Qt resources')
     config=gui.read_text(encoding='utf-8')
-    targets=re.findall(r'(?m)^\s*qt5_add_binary_resources\s*\(\s*([a-zA-Z][a-zA-Z_0-9]*)\b',config)
+    from detect_upstream_qt import detect as detect_source_qt
+    record=detect_source_qt(pathlib.Path(source))
+    major=record['qt_major']
+    targets=re.findall(r'(?m)^\s*'+('qt5_add_binary_resources' if major==5 else 'qt_add_binary_resources')+r'\s*\(\s*([a-zA-Z][a-zA-Z_0-9]*)\b',config)
     if len(targets)!=len(set(targets)):
         raise RuntimeError('Duplicate Qt binary resource targets in upstream gui.cmake')
     discovered=tuple(n+'.rcc' for n in targets)
-    if not set(EXPECTED_RCC).issubset(discovered):
-        missing=sorted(set(EXPECTED_RCC)-set(discovered))
+    expected=EXPECTED_RCC if major==5 else EXPECTED_RCC_QT6
+    if not set(expected).issubset(discovered):
+        missing=sorted(set(expected)-set(discovered))
         raise RuntimeError('Upstream Qt resource contract changed; required target(s) absent: '+', '.join(missing))
     if len(discovered)>32:
         raise RuntimeError('Unexpected quantity of Qt resources; review source before packaging')
@@ -89,11 +94,15 @@ def main():
     shutil.copy2(exe_candidates[0],app/'MEGAsync.exe')
     # Upstream's binary Qt resources are separate from MEGAsync.exe. Neither
     # windeployqt nor copying the EXE automatically includes them.
+    from detect_upstream_qt import detect as detect_source_qt
+    qt_architecture=detect_source_qt(pathlib.Path(a.source))
     resource_names=required_rcc_from_upstream(a.source)
     resource_evidence=copy_rcc_from_exact_build(exe_candidates[0],app,resource_names)
     (others/'RCC-RESOURCE-MANIFEST.json').write_text(json.dumps({
         'origin':'same upstream compiled executable output directory',
         'source_definition':'src/MEGASync/gui/gui.cmake',
+        'qt_major':qt_architecture['qt_major'],
+        'qml_packing':qt_architecture['qml_packing'],
         'resources':resource_evidence
     },indent=2),encoding='utf-8')
     launcher=pathlib.Path(a.launcher)
@@ -182,7 +191,7 @@ BaseAppID=MEGAsyncCommunityPortable
     shutil.copy2(winrt_file,others/'WINRT-LINK-COMPATIBILITY.json')
     identity={ 'upstream_tag':a.tag,'upstream_commit':a.sha,'sdk_submodule_commit':a.sdk_sha,
         'vcpkg_commit':a.vcpkg_sha,'source_build':True,'launcher':'C++/MSVC','arch':'x64',
-        'qt':str(qt),'kit_revision':REV,'compiler_compatibility_mode':report['mode'],
+        'qt':str(qt),'qt_major':qt_architecture['qt_major'],'qt_resource_contract':qt_architecture['qml_packing'],'kit_revision':REV,'compiler_compatibility_mode':report['mode'],
         'compiler_probe_toolchain':report.get('toolchain', {}),
          'winrt_link_mode':winrt['mode'],'winrt_link_evidence':winrt['status'],'portable_profile_env':'MEGA_PORTABLE_DATA_DIR',
         'portable_source_patch':'MegaApplication::loadDataPath()','qt_rcc_resources':resource_evidence,'runtime_validation':'NOT YET VERIFIED'}
@@ -205,15 +214,18 @@ def validate_zip(path):
         names=set(z.namelist())
         for name in (f'{ROOT}/MEGAsyncPortable.exe',f'{ROOT}/App/MEGAsync/MEGAsync.exe',f'{ROOT}/App/AppInfo/appinfo.ini',f'{ROOT}/App/AppInfo/appicon.ico',f'{ROOT}/Data/'):
             if name not in names:raise RuntimeError('Missing file/directory: '+name)
-        for resource in EXPECTED_RCC:
-            member=f'{ROOT}/App/MEGAsync/{resource}'
-            if member not in names:
-                raise RuntimeError('Required MEGAsync Qt resource omitted from ZIP: '+resource)
         if RESOURCE_MANIFEST not in names:
             raise RuntimeError('Runtime resource manifest missing from ZIP')
         manifest=json.loads(z.read(RESOURCE_MANIFEST))
         resources=manifest.get('resources')
-        if not isinstance(resources,list) or len(resources)<len(EXPECTED_RCC):
+        qt_major=manifest.get('qt_major',5)
+        if qt_major not in (5,6): raise RuntimeError('Unknown Qt major in resource manifest')
+        expected=EXPECTED_RCC if qt_major==5 else EXPECTED_RCC_QT6
+        for resource in expected:
+            member=f'{ROOT}/App/MEGAsync/{resource}'
+            if member not in names:
+                raise RuntimeError('Required MEGAsync Qt resource omitted from ZIP: '+resource)
+        if not isinstance(resources,list) or len(resources)<len(expected):
             raise RuntimeError('Invalid staged Qt resource evidence')
         manifest_names=set()
         for item in resources:
@@ -231,7 +243,7 @@ def validate_zip(path):
                 raise RuntimeError('Invalid resource payload inside ZIP: '+name)
             if item.get('size')!=len(body) or item.get('sha256')!=hashlib.sha256(body).hexdigest():
                 raise RuntimeError('Resource checksum/size mismatch inside ZIP: '+name)
-        if not set(EXPECTED_RCC).issubset(manifest_names):
+        if not set(expected).issubset(manifest_names):
             raise RuntimeError('Manifest does not cover all mandatory Qt resources')
         for n in names:
             p=pathlib.PurePosixPath(n)

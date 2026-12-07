@@ -67,3 +67,11 @@ The fixed b1r5 compatibility source modification is now conditional. `scripts/qt
 ### b1r8 WindowsApp probe compiler failure — b1r9 correction
 
 The Windows CI diagnostic archive confirms a successful CMake configure with SDK 10.0.26100.0 and MSVC 19.44 followed by `C2065` for `E_FAIL` in `scripts/winrt_link_probe/probe.cpp`. `WindowsApp.lib` linking was not reached. b1r9 includes the SDK's `<winerror.h>` before `E_FAIL`; the actual C++/WinRT paths, `WindowsApp` import-library link, and target-specific patch logic remain unchanged. Local regression tests assert explicit header coverage. Windows probe recompilation, main application linking and runtime portability remain unverified.
+
+
+## MEGAsync 7.0.0.3_Win Qt6 source audit (2026-12-07)
+- `src/MEGASync/CMakeLists.txt`: `find_package(Qt6 6.8 ...)`, `qt_standard_project_setup(REQUIRES 6.8)`, `qt_add_executable(MEGAsync WIN32)`; official Windows README specifies Qt 6.8.3 MSVC2022.
+- `src/MEGASync/gui/gui.cmake`: `qt_add_binary_resources` for common, QML, light and dark RCC; no `qml.rcc`; `qml/qml.cmake` uses static `qt_add_qml_module` embedded in executable.
+- `src/MEGASync/MegaApplication.cpp`: same `loadDataPath()` anchor remains available, but cross-major runtime portability is not verified.
+- `src/MEGASync/platform/win/DesktopManager.cpp`: C++/WinRT calls remain and the existing WindowsApp source adapter continues with source validation.
+- Production status: SOURCE-INSPECTED and STATIC-VALIDATED only; no real Qt 6 Windows build/Qt framework deployment, installer or sync runtime tested.

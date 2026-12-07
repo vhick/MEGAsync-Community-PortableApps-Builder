@@ -146,3 +146,8 @@ The b1r5 always-on source macro was replaced by a real Qt/MSVC compile check tha
 **WINDOWS-COMPILED (probe FAILED/BLOCKED):** The user-provided `logs_121566860828.zip` and `winrt-link-compatibility-diagnostics.zip` show MSVC 19.44 / SDK 10.0.26100.0 successfully configuring the probe but failing in `probe.cpp` at `C2065: E_FAIL undeclared`. The b1r8 WinRT `WindowsApp` import-library linkage was **not tested**, and no full application build occurred. The accompanying JSON reports `configure: passed`, `build: failed:1`, and `status: FAILED/BLOCKED`.
 
 **STATIC-VALIDATED b1r9 correction:** `scripts/winrt_link_probe/probe.cpp` now explicitly includes `<winerror.h>` before using `E_FAIL` in `winrt::check_hresult`. New regression tests verify that ordering and the presence of the two WinRT reference paths, plus the existing CMake `WindowsApp` library. Real b1r9 Windows compilation/link, launcher behavior, installer, synchronization and profile isolation remain **NOT YET VERIFIED**.
+
+
+- SOURCE-INSPECTED (2026-12-07): MEGAsync v7.0.0.3_Win `src/MEGASync/CMakeLists.txt` uses Qt6 6.8 and qt_add_executable; `gui/gui.cmake` uses four qt_add_binary_resources, with QML embedded via qt_add_qml_module.
+- STATIC-VALIDATED: version-aware selection, verified source fixtures, and Qt-major resource manifests.
+- NOT YET VERIFIED: Qt 6.8.3 SDK install on hosted Windows; complete Windows compilation, launcher startup, migrations, sync, package installer.

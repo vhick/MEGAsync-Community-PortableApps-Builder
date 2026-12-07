@@ -1,4 +1,4 @@
-# MEGA Desktop Community PortableApps Builder Kit — b1r17 (b1r16 user-tested cache baseline; b1r17 Windows build unverified)
+# MEGA Desktop Community PortableApps Builder Kit — b1r18 (b1r16 user-tested cache baseline; b1r18 Windows build unverified)
 
 **Mode:** PORTABLEAPPS only. **Upstream:** https://github.com/meganz/MEGAsync. This repository is an INDEPENDENT, community source-build project and is not affiliated with or endorsed by MEGA Limited or PortableApps.com.
 
@@ -29,7 +29,7 @@
 
 **ICON UPDATE:** Generate a distinctive red, rounded-square MP community monogram rather than the old blue cloud. Generate transparent 16/32/75/128/256 PNGs and a six-resolution Windows ICO. The launcher embeds exactly that ICO through `portable_icon.rc`; `stage.py` checks byte identity with the menu ICO. Never substitute MEGA's official trademarked icon; upstream `LICENCE.md` grants no use of its marks. The app's original binary and profile handling are unchanged.
 
-**FAST LAUNCHER-ONLY REBUILD (b1r17):** Push this kit, open **Actions → MEGA Community PortableApps - update launcher and icons (no app rebuild)**, enter the successful source-build **Run ID** (`44997000086` for the user-confirmed b1r14 source build) and original portable application ZIP **SHA-256** (`4054acf34aae7eef26adbb870b2995b51a37b2cd473e534c72c09b44f2c23e07` for that b1r14 release). Leave `source_release_tag` blank: the workflow first checks an unexpired unpublished Actions artifact, then automatically discovers the matching published GitHub Release using the exact source-run link. Alternatively, set the exact release tag and omit Run ID. It verifies the release's repository, tag, asset filename, digest when provided, published checksum manifest, embedded upstream SHA and builder revision before reusing the original source-built binaries. It then recompiles **only the C++ launcher and icon**, retaining `App/MEGAsync` byte-for-byte, and generates the ZIP and custom-NSIS installer. **No b1r17 Windows build has yet been verified.**
+**FAST LAUNCHER-ONLY REBUILD (b1r18):** Push this kit, open **Actions → MEGA Community PortableApps - update launcher and icons (no app rebuild)**, enter the successful source-build **Run ID** (`44997000086` for the user-confirmed b1r14 source build) and original portable application ZIP **SHA-256** (`4054acf34aae7eef26adbb870b2995b51a37b2cd473e534c72c09b44f2c23e07` for that b1r14 release). Leave `source_release_tag` blank: the workflow first checks an unexpired unpublished Actions artifact, then automatically discovers the matching published GitHub Release using the exact source-run link. Alternatively, set the exact release tag and omit Run ID. It verifies the release's repository, tag, asset filename, digest when provided, published checksum manifest, embedded upstream SHA and builder revision before reusing the original source-built binaries. It then recompiles **only the C++ launcher and icon**, retaining `App/MEGAsync` byte-for-byte, and generates the ZIP and custom-NSIS installer. **No b1r18 Windows build has yet been verified.**
 
 **INSTALL/UPGRADE:** Close all MEGAsync background/tray processes before replacing package binaries. Never delete `Data/`. Refresh the PortableApps menu with **Apps → Refresh App Icons** (PortableApps Platform support guidance) and reopen it if Windows icon caching retains the old artwork. The new red design is an original community icon, not the official MEGA icon. GUI/runtime tests remain manual acceptance steps.
 
@@ -191,7 +191,7 @@ The workflow writes `out/compiler-compatibility.json`, and the independently val
 
 ## Historical b1r5 fixed compiler compatibility remedy (21 Nov 2026)
 
-`logs_121526272643.zip` shows the **b1r4 workflow now runs and compiles the MEGA SDK**. The previous vcpkg/lib­sodium errors are absent. The `MEGAsync` target then fails while compiling `syncs/control/MegaIgnoreManager.cpp` because Qt 5.15.2's `QList` headers instantiate deprecated `stdext::checked_array_iterator` from Microsoft STL (`xutility`), producing **STL4043 / C4996**. Upstream MEGAsync treats warnings as errors (`C2220`). This is a build-toolchain compatibility problem, not evidence of faulty sync logic.
+`logs_121526272643.zip` shows the **b1r4 workflow now runs and compiles the MEGA SDK**. The previous vcpkg/lib­sodium errors are absent. The `MEGAsync` target then fails while compiling `syncs/control/MegaIgnoreManager.cpp` because Qt 5.15.2's `QList` headers instantiated deprecated `stdext::checked_array_iterator` from Microsoft STL (`xutility`), producing **STL4043 / C4996**. Upstream MEGAsync treats warnings as errors (`C2220`). This is a build-toolchain compatibility problem, not evidence of faulty sync logic.
 
 The existing `scripts/patch_msvc_qt_compat.py` adapter applies a **target-verified, fail-closed** CMake source adapter to `src/MEGASync/CMakeLists.txt`. It adds `_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING` **only to the `MEGAsync` target and only when building with MSVC**. It does **not** disable `/WX`, does **not** broadly disable `C4996`, and does **not** modify cryptography or synced-file algorithms. The workflow calls this patch conditionally, only after the real compiler probe has established that it is needed and works. Multiple deterministic source-patch regression tests check the change and reject unexpected upstream drift. The b1r7 Windows log confirms compilation reached the final application link stage; executable linking did not succeed.
 
@@ -208,7 +208,7 @@ b1r4 keeps the same short paths but initializes `QT_ROOT`, `SOURCE_ROOT` and `BU
 
 **Correction:** The b1r16 launcher-only workflow tries the same-repository validated Actions artifact first. If none exists, it selects **exactly one published release** linked to the verified source-build Run ID, or the exact `source_release_tag` explicitly provided by the user. It rejects drafts/prereleases, wrong repositories, mismatched tags/asset versions, ambiguous releases, changed release asset digests, wrong `SHA256SUMS.txt` entries, and mismatches between tag upstream SHA and `Other/Source/BUILD-IDENTITY.json`. The original ZIP must also match the user-supplied SHA-256 before extraction. The workflow does not automatically trust whatever GitHub labels “latest.” If no matching trusted source is available, the process stops without repackaging or publishing.
 
-**For the currently published b1r14 application:** `source_run_id=44997000086`, `source_release_tag` blank, `original_zip_sha256=4054acf34aae7eef26adbb870b2995b51a37b2cd473e534c72c09b44f2c23e07`, `publish_release=false`. The exact b1r14 release tag is `mega-portable-v6.7.1.0-b1r14-650c9a2df326d7bf28d64e9f6e1588998757a862` if the user prefers explicit-tag selection. The resulting output has **b1r17** identity while preserving all original `App/MEGAsync` binary contents.
+**For the currently published b1r14 application:** `source_run_id=44997000086`, `source_release_tag` blank, `original_zip_sha256=4054acf34aae7eef26adbb870b2995b51a37b2cd473e534c72c09b44f2c23e07`, `publish_release=false`. The exact b1r14 release tag is `mega-portable-v6.7.1.0-b1r14-650c9a2df326d7bf28d64e9f6e1588998757a862` if the user prefers explicit-tag selection. The resulting output has **b1r18** identity while preserving all original `App/MEGAsync` binary contents.
 
 **Testing status:** Published-release API/download and Windows launcher compilation remain NOT YET VERIFIED. Local metadata selection and checksum/identity tests are fixtures, not a live GitHub release download.
 
@@ -224,7 +224,7 @@ b1r4 keeps the same short paths but initializes `QT_ROOT`, `SOURCE_ROOT` and `BU
 1. On GitHub, create a **new repository** such as `MEGAsync-Community-PortableApps-Builder`. Do **not** fork `meganz/MEGAsync`.
 2. Consider **Private** initially, while checking runtime and licensing. In GitHub Desktop select **File → Clone Repository**, select this new repo.
 3. Extract the builder ZIP into the CLONED REPOSITORY ROOT (not into an extra subfolder). Enable hidden files so `.github/workflows` is copied intact.
-4. In GitHub Desktop commit the full b1r17 builder with summary `Fix stale builder revision tests and source-build identity - b1r17`, then **Push origin**.
+4. In GitHub Desktop commit the full b1r18 builder with summary `Fix stale builder revision tests and source-build identity - b1r18`, then **Push origin**.
 5. For this cache/launcher update, use **Actions → MEGA Community PortableApps - update launcher and icons (no app rebuild)**. Provide source run `44997000086`, the matching b1r14 ZIP SHA-256 shown in the fast launcher-only section, and leave `source_release_tag` blank and `publish_release=false`. Only use the full source-build workflow when no verified original ZIP is available.
 6. Follow each step's green/red status. A failed `Install verified-route Qt`, `Build actual MEGA Desktop application`, or `Stage and independently validate ZIP` step indicates no complete package; do not use partial outputs.
 7. On success and publish disabled, download the workflow artifact from the completed run. It contains the ZIP, installer, `ZIP-SHA256.txt`, `compiler-compatibility.json`, and `winrt-link-compatibility.json`. On preflight failure, download `qt-msvc-compatibility-diagnostics` or `winrt-link-compatibility-diagnostics` to inspect the relevant compiler/linker logs. The app package is **not** this builder ZIP.
@@ -290,11 +290,11 @@ The b1r16 C++ launcher sets **per-process** environment settings before `CreateP
 - `QT_DISABLE_SHADER_DISK_CACHE=1` and `QSG_RHI_DISABLE_SHADER_DISK_CACHE=1`: disables optional shared shader disk caching to avoid unrelated host cache ownership and deletion hazards. This may slightly increase shader compilation time; rendering itself remains enabled.
 - If the portable path has non-ASCII characters or is extremely long, Qt 5.15's QML environment decoder can be lossy. In that case only QML **disk caching** is disabled, rather than write to the host; application and account data remain portable. No system environment changes or global LocalAppData redirection are performed.
 
-The above is source-inspected and statically tested, **not yet user-confirmed on a real Windows runtime**. Even the shader-cache disable flag is not a substitute for before/after ProcMon tests: Qt or drivers might create empty directories on some configurations.
+The above was source-inspected and statically tested and was later **user-observed working in b1r16** for the two previously reported cache locations. It is not a complete absence-of-traces guarantee. Even the shader-cache disable flag is not a substitute for before/after ProcMon tests: Qt or drivers might create empty directories on some configurations.
 
 ### Recommended fast update (do not rebuild MEGAsync)
 
-1. Commit the full b1r17 builder and push.
+1. Commit the full b1r18 builder and push.
 2. Open GitHub Actions → **MEGA Community PortableApps - update launcher and icons (no app rebuild)**.
 3. Supply the **original successful source-build Run ID** and original validated application ZIP SHA-256. The published b1r14 release is supported by b1r16 and is preferred over relying on an expired b1r13 Actions artifact.
 4. The workflow reuses the existing app files and all five RCC resources, builds only the C++ launcher with updated cache controls and the same red M icon, revalidates and creates ZIP and installer. No source rebuild.
@@ -303,10 +303,17 @@ The above is source-inspected and statically tested, **not yet user-confirmed on
 
 **Pre-existing host caches:** Leave them untouched unless individually proven exclusively owned and safe. The Qt shader path is shared with other applications and must never be broadly deleted by this builder.
 
-## b1r17: December 2026 source-build test revision repair
+## b1r18: December 2026 source-build test revision repair
 
 - The previous source-build run failed before upstream retrieval: 112 tests ran, 109 passed and three checks used outdated b1r15 literals or an out-of-sync `scripts/stage.py` in the pushed repository.
-- This kit aligns `scripts/stage.py`, adaptive toolchain reports, all three workflows, package tags, and documentation with b1r17.
+- This kit aligns `scripts/stage.py`, adaptive toolchain reports, all three workflows, package tags, and documentation with b1r18.
 - Revision-sensitive assertions use `REV` from `scripts/stage.py` instead of hard-coded b1r15/b1r16 strings; the preflight verifies all build/package revision fields agree.
 - This revision does not change the source-built MEGAsync application, C++ launcher, red M icon, portable profile, or Qt cache behavior. The updated upstream source build has not yet been verified on Windows.
-- Unzip the *entire* kit over the separate builder repository root, including hidden `.github/` files. Confirm `scripts/stage.py` says `REV='b1r17'` before pushing. Never overwrite your installed portable `Data/` folder while testing.
+- Unzip the *entire* kit over the separate builder repository root, including hidden `.github/` files. Confirm `scripts/stage.py` says `REV='b1r18'` before pushing. Never overwrite your installed portable `Data/` folder while testing.
+
+
+## b1r18: MEGAsync 7 Qt6 migration (experimental)
+
+A 2026-12-07 source build resolved `v7.0.0.3_Win` (commit `05f663ca0f77bc1831b773302d53ece8927f1ebf`) and stopped at the Qt5-only `add_executable` preflight before compilation. Source inspection confirms Qt6 6.8+, `qt_add_executable`, `qt_add_binary_resources` (four files), and embedded QML replacing `qml.rcc`. This builder adds source-derived Qt selection: the legacy 6.7 branch retains Qt5 and its validated 5-file layout, while 7.0 selects upstream-documented Qt 6.8.3 MSVC2022 plus qtscxml/qtshadertools. The Qt6 QML modules are embedded and must not be treated as an absent qml.rcc.
+
+**Verification is not claimed:** Qt6 source compilation, portable startup, cross-major profile migration and custom installer behavior have NOT been tested on a real Windows runner in this kit. Keep the working b1r16 package and Data in a separate folder. Do not use a Qt6 build against your active synced profile until disposable-account tests confirm sync and schema migration safety. The new Qt architecture preflight fails rather than silently using Qt5 for Qt6 sources or unsupported future source changes.

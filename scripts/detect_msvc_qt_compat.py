@@ -17,7 +17,7 @@ from typing import Callable
 
 from patch_msvc_qt_compat import patch as apply_target_patch
 
-REVISION = 'b1r17'
+REVISION = 'b1r18'
 RELATIVE_PROJECT = Path('scripts/qt_msvc_probe')
 KNOWN_WARNING = re.compile(r'(?i)STL4043')
 KNOWN_DEPRECATION = re.compile(r'(?i)checked_array_iterator')
@@ -35,12 +35,21 @@ def classify_failure(output: str) -> str:
     return 'unknown'
 
 
+
+def _get_qt_major(qt:Path)->int:
+    # Qt installation root is passed by an upstream-CMake-validated workflow.
+    parts=qt.parts
+    markers=[part for part in parts if re.fullmatch(r"[56]\.\d+\.\d+",part)]
+    if len(markers)!=1:
+        raise RuntimeError('Qt directory does not include one verified semantic version')
+    return int(markers[0][0])
+
 def commands(project: Path, build: Path, qt: Path, mode: str, generator: str = 'Visual Studio 17 2022') -> tuple[list[str], list[str]]:
     if mode not in ('baseline', 'stl4043'):
         raise ValueError('Unknown compiler preflight mode')
     return (
         ['cmake', '-G', generator, '-A', 'x64', f'-DCMAKE_PREFIX_PATH:PATH={qt}',
-         f'-DMEGA_COMPAT_MODE:STRING={mode}', '-S', str(project), '-B', str(build)],
+         f'-DMEGA_COMPAT_MODE:STRING={mode}', f'-DMEGA_QT_MAJOR:STRING={_get_qt_major(qt)}', '-S', str(project), '-B', str(build)],
         ['cmake', '--build', str(build), '--config', 'Release', '--parallel', '2'],
     )
 
@@ -68,6 +77,11 @@ def detect(qt: Path, source: Path, work: Path, report_path: Path,
            project: Path | None = None,
            executor: Callable[[list[str]], tuple[int, str]] = run_command) -> dict:
     project = project or Path(__file__).resolve().parents[1] / RELATIVE_PROJECT
+    from detect_upstream_qt import detect as detect_source_qt
+    source_qt=detect_source_qt(source)
+    qt_major=source_qt['qt_major']
+    if _get_qt_major(qt)!=qt_major:
+        raise RuntimeError('Qt SDK version disagrees with verified upstream Qt major')
     if not (qt / 'bin' / 'windeployqt.exe').is_file():
         raise RuntimeError(f'Qt deployment tools not found: {qt}')
     if not (project / 'CMakeLists.txt').is_file() or not (project / 'probe.cpp').is_file():
@@ -76,7 +90,7 @@ def detect(qt: Path, source: Path, work: Path, report_path: Path,
         raise RuntimeError('Upstream MEGAsync CMake source missing; cannot apply safe patch')
     work.mkdir(parents=True, exist_ok=True)
     report: dict = {'revision': REVISION, 'preflight': 'REAL_MSVC_QT_COMPILE', 'status': 'FAILED/BLOCKED',
-                    'qt_path': str(qt), 'target': 'MEGAsync', 'macro': None,
+                    'qt_path': str(qt), 'qt_major':qt_major,'target': 'MEGAsync', 'macro': None,
                     'baseline': 'not-run', 'targeted': 'not-run'}
     try:
         baseline_ok, baseline_log, baseline_meta = run_mode(project, work, qt, 'baseline', executor)
@@ -89,7 +103,7 @@ def detect(qt: Path, source: Path, work: Path, report_path: Path,
             print('BASELINE C++ PROBE FAILED: ' + baseline_log[-9000:], file=sys.stderr)
         if baseline_ok:
             report['mode'] = 'unchanged'
-        elif report['baseline_classification'] == 'stl4043':
+        elif report['baseline_classification'] == 'stl4043' and qt_major == 5:
             targeted_ok, targeted_log, targeted_meta = run_mode(project, work, qt, 'stl4043', executor)
             report['targeted'] = 'passed' if targeted_ok else f"failed:{targeted_meta['stage']}"
             if not targeted_ok:
@@ -100,6 +114,8 @@ def detect(qt: Path, source: Path, work: Path, report_path: Path,
             apply_target_patch(source)
             report['mode'] = 'target-only-stl4043'
             report['macro'] = '_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING'
+        elif report['baseline_classification'] == 'stl4043' and qt_major == 6:
+            raise RuntimeError('Qt6 compiler emitted unexpected legacy STL4043; do not apply Qt5 workaround')
         elif report['baseline_classification'] == 'removed_api':
             raise RuntimeError('Qt 5 checked-array-iterator API is missing in this MSVC STL. '
                                'A warning suppression cannot restore a removed API. '

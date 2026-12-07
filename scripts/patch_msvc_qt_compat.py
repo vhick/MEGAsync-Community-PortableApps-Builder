@@ -16,7 +16,7 @@ DEFINITION = '_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING'
 # masquerading as build targets and supports ordinary CMake whitespace changes.
 WIN_TARGET = re.compile(
     r'(?mi)^(?P<block>[ \t]*if[ \t]*\([ \t]*WIN32[ \t]*\)[ \t]*\n'
-    r'[ \t]*add_executable[ \t]*\([ \t]*MEGAsync[ \t]+WIN32[ \t]*\)[ \t]*(?:\#[^\n]*)?\n)'
+    r'[ \t]*(?:qt_add_executable|add_executable)[ \t]*\([ \t]*MEGAsync[ \t]+WIN32[ \t]*\)[ \t]*(?:\#[^\n]*)?\n)'
 )
 INSERT = '    # Community compatibility: applied only after real Qt/MSVC STL4043 probes.\n    # Target-private; preserve upstream /WX and all other warning diagnostics.\n    if (MSVC)\n        target_compile_definitions(MEGAsync PRIVATE\n            _SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING)\n    endif()\n'
 

@@ -30,13 +30,16 @@ class QtMsvcDetectorTests(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.qt = self.root / 'qt'
+        self.qt = self.root / 'qt' / '5.15.2' / 'msvc2019_64'
         (self.qt / 'bin').mkdir(parents=True)
         (self.qt / 'bin' / 'windeployqt.exe').write_text('fixture')
         self.source = self.root / 'upstream'
         self.target = self.source / 'src/MEGASync/CMakeLists.txt'
         self.target.parent.mkdir(parents=True)
-        self.target.write_text(CMAKE_SOURCE, encoding='utf-8')
+        self.target.write_text(CMAKE_SOURCE + '\nfind_package(Qt5 REQUIRED COMPONENTS Core)\n', encoding='utf-8')
+        gui=self.source/'src/MEGASync/gui/gui.cmake'
+        gui.parent.mkdir(parents=True,exist_ok=True)
+        gui.write_text('\n'.join(f'qt5_add_binary_resources({n} "a.qrc")' for n in ('Resources_common','Resources_qml','Resources_light','Resources_dark','qml'))+'\n', encoding='utf-8')
         self.work = self.root / 'work'
         self.report = self.root / 'report.json'
         self.project = ROOT / 'scripts/qt_msvc_probe'
@@ -79,7 +82,7 @@ class QtMsvcDetectorTests(unittest.TestCase):
         self.assertNotIn('/WX-', self.target.read_text())
 
     def test_actual_two_compile_definitions_probed_and_patched(self):
-        self.target.write_text(CMAKE_SOURCE + '''
+        self.target.write_text(CMAKE_SOURCE + 'find_package(Qt5 REQUIRED COMPONENTS Core)\n' + '''
 if(USE_BREAKPAD)
     target_compile_definitions(MEGAsync PRIVATE CRASH_BACKEND_URL="${CRASH_BACKEND_URL}")
 endif()
@@ -117,7 +120,7 @@ endif()
         self.assertEqual(self.target.read_bytes(), before)
 
     def test_source_drift_fails_closed(self):
-        self.target.write_text(CMAKE_SOURCE.replace('add_executable(MEGAsync WIN32)', 'add_executable(MEGAsync)'), encoding='utf-8')
+        self.target.write_text((CMAKE_SOURCE+'find_package(Qt5 REQUIRED COMPONENTS Core)\n').replace('add_executable(MEGAsync WIN32)', 'add_executable(MEGAsync)'), encoding='utf-8')
         before = self.target.read_bytes()
         fake, commands = self.fake_executor((1, STL4043))
         with self.assertRaisesRegex(RuntimeError, 'declaration changed'):

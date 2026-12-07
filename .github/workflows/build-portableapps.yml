@@ -114,14 +114,32 @@ jobs:
           python scripts/patch_source.py "$env:SOURCE_ROOT"
           if ($LASTEXITCODE -ne 0) { throw 'Source patch failed' }
 
-      - name: Install verified-route Qt 5.15.2
+      - name: Audit upstream Qt major, toolchain and runtime resource contract
         shell: pwsh
         run: |
-          # Python tooling was installed before the test suite ran.
-          python -m aqt install-qt windows desktop 5.15.2 win64_msvc2019_64 -O "$env:QT_ROOT"
-          if ($LASTEXITCODE -ne 0) { throw 'Official Qt package retrieval failed' }
-          $qt = Join-Path $env:QT_ROOT '5.15.2/msvc2019_64'
-          if (-not (Test-Path (Join-Path $qt 'bin/windeployqt.exe'))) { throw 'Qt SDK layout was not verified' }
+          python scripts/detect_upstream_qt.py --source "$env:SOURCE_ROOT" `
+            --report "$env:KIT_ROOT/out/UPSTREAM-QT-ARCHITECTURE.json" --env "$env:GITHUB_ENV"
+          if ($LASTEXITCODE -ne 0) { throw 'Upstream Qt architecture unsupported; stop before downloading toolchains' }
+
+      - name: Install source-matched official Qt SDK
+        shell: pwsh
+        run: |
+          if ($env:MEGA_QT_MAJOR -eq '5') {
+            python -m aqt install-qt windows desktop 5.15.2 win64_msvc2019_64 -O "$env:QT_ROOT"
+          } elseif ($env:MEGA_QT_MAJOR -eq '6') {
+            # MEGAsync 7.0 docs specify 6.8.3 MSVC 2022; StateMachine is in qtscxml.
+            python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qtscxml qtshadertools -O "$env:QT_ROOT"
+          } else { throw 'Qt major not verified from upstream source' }
+          if ($LASTEXITCODE -ne 0) { throw 'Official Qt SDK/dependency retrieval failed' }
+          $qt = Join-Path $env:QT_ROOT "$($env:MEGA_QT_VERSION)/$($env:MEGA_QT_FOLDER)"
+          if (-not (Test-Path (Join-Path $qt 'bin/windeployqt.exe'))) { throw 'Qt SDK layout missing windeployqt' }
+          if ($env:MEGA_QT_MAJOR -eq '6') {
+            foreach ($component in @('Qt6CoreConfig.cmake','Qt6QmlConfig.cmake','Qt6StateMachineConfig.cmake')) {
+              if (-not @(Get-ChildItem -LiteralPath (Join-Path $qt 'lib/cmake') -Recurse -Filter $component -File -ErrorAction SilentlyContinue).Count) {
+                throw "Missing Qt6 required component: $component"
+              }
+            }
+          }
           "MEGA_QT=$qt" >> $env:GITHUB_ENV
 
       # Compile the exact Qt QList<QString> comparison with the ACTUAL runner
@@ -232,7 +250,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MEGA Desktop CMake configure failed' }
           cmake --build "$env:BUILD_ROOT" --config Release --target MEGAsync --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'MEGA Desktop source build failed' }
-          & ./scripts/check_build.ps1 -Source "$env:SOURCE_ROOT" -Build "$env:BUILD_ROOT" -Tag "$env:UPSTREAM_TAG"
+          & ./scripts/check_build.ps1 -Source "$env:SOURCE_ROOT" -Build "$env:BUILD_ROOT" -Tag "$env:UPSTREAM_TAG" -QtMajor "$env:MEGA_QT_MAJOR"
 
       - name: Build genuine C++ Windows PE portable launcher
         shell: pwsh
@@ -279,7 +297,7 @@ jobs:
           engine: custom-nsis
           running-exe: 'App\MEGAsync\MEGAsync.exe'
           timeout-seconds: '900'
-          package-revision: b1r17
+          package-revision: b1r18
 
       - name: Validate shared installer independently
         if: steps.installer.outcome == 'success'
@@ -320,8 +338,8 @@ jobs:
             out/installers/*.exe
             out/compiler-compatibility.json
             out/winrt-link-compatibility.json
-          tag: mega-portable-v${{ env.APP_VERSION }}-b1r17-${{ env.UPSTREAM_SHA }}
-          release-title: MEGA Desktop Community Portable ${{ env.APP_VERSION }} b1r17
+          tag: mega-portable-v${{ env.APP_VERSION }}-b1r18-${{ env.UPSTREAM_SHA }}
+          release-title: MEGA Desktop Community Portable ${{ env.APP_VERSION }} b1r18
           tag-prefix: mega-portable-
           keep-releases: '3'
           prune: 'false'
@@ -336,8 +354,8 @@ jobs:
             out/installers/*.exe
             out/compiler-compatibility.json
             out/winrt-link-compatibility.json
-          tag: mega-portable-v${{ env.APP_VERSION }}-b1r17-${{ env.UPSTREAM_SHA }}
-          release-title: MEGA Desktop Community Portable ${{ env.APP_VERSION }} b1r17
+          tag: mega-portable-v${{ env.APP_VERSION }}-b1r18-${{ env.UPSTREAM_SHA }}
+          release-title: MEGA Desktop Community Portable ${{ env.APP_VERSION }} b1r18
           tag-prefix: mega-portable-
           keep-releases: '3'
           prune: 'false'
@@ -347,7 +365,7 @@ jobs:
         if: inputs.publish_release != true
         uses: actions/upload-artifact@v4
         with:
-          name: MEGAsyncPortable-${{ env.APP_VERSION }}-b1r17-unpublished
+          name: MEGAsyncPortable-${{ env.APP_VERSION }}-b1r18-unpublished
           path: |
             out/*.zip
             out/installers/*.exe

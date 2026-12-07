@@ -35,7 +35,7 @@ class BuilderRevisionTests(unittest.TestCase):
             dest=Path(folder)
             self.fixture(dest)
             file=dest/'scripts/stage.py'
-            file.write_text(file.read_text(encoding='utf-8').replace("REV='b1r17'", "REV='b1r15'"),encoding='utf-8')
+            file.write_text(file.read_text(encoding='utf-8').replace("REV='b1r18'", "REV='b1r15'"),encoding='utf-8')
             with self.assertRaisesRegex(RuntimeError, 'Builder revision mismatch'):
                 validate(dest)
 
@@ -44,7 +44,7 @@ class BuilderRevisionTests(unittest.TestCase):
             dest=Path(folder)
             self.fixture(dest)
             file=dest/'.github/workflows/refresh-icons-only.yml'
-            file.write_text(file.read_text(encoding='utf-8').replace('MEGA-launcher-only-b1r17-installer-failed', 'MEGA-launcher-only-b1r15-installer-failed'),encoding='utf-8')
+            file.write_text(file.read_text(encoding='utf-8').replace('MEGA-launcher-only-b1r18-installer-failed', 'MEGA-launcher-only-b1r15-installer-failed'),encoding='utf-8')
             with self.assertRaisesRegex(RuntimeError, 'Builder revision mismatch'):
                 validate(dest)
 

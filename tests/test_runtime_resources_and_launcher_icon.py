@@ -51,12 +51,14 @@ class RuntimeResourceTests(unittest.TestCase):
     def test_discovers_all_upstream_declared_resources(self):
         with TemporaryDirectory() as d:
             gui=Path(d)/'src/MEGASync/gui/gui.cmake';gui.parent.mkdir(parents=True)
+            (gui.parents[1]/'CMakeLists.txt').write_text('if (WIN32)\n    add_executable(MEGAsync WIN32)\nendif()\nfind_package(Qt5 REQUIRED COMPONENTS Core)')
             gui.write_text('\n'.join(f'qt5_add_binary_resources({r[:-4]} "sample.qrc")' for r in RESOURCES))
             self.assertEqual(mod.required_rcc_from_upstream(d),RESOURCES)
 
     def test_source_change_missing_required_resource_fails_closed(self):
         with TemporaryDirectory() as d:
             gui=Path(d)/'src/MEGASync/gui/gui.cmake';gui.parent.mkdir(parents=True)
+            (gui.parents[1]/'CMakeLists.txt').write_text('if (WIN32)\n    add_executable(MEGAsync WIN32)\nendif()\nfind_package(Qt5 REQUIRED COMPONENTS Core)')
             gui.write_text('qt5_add_binary_resources(Resources_common "one.qrc")')
             with self.assertRaisesRegex(RuntimeError,'contract changed'):
                 mod.required_rcc_from_upstream(d)
